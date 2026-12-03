@@ -1,3 +1,4 @@
+
 name: Helpdesk Agent CI
 
 on:
@@ -6,9 +7,20 @@ on:
   pull_request:
     branches: [main, master]
 
+permissions:
+  contents: read
+
 jobs:
-  test:
+  test-and-evaluate:
+    name: Tests and Offline Evaluation
     runs-on: ubuntu-latest
+
+    env:
+      GEMINI_API_KEY: test-placeholder
+      API_AUTH_TOKEN: test-api-token
+      MCP_AUTH_TOKEN: test-mcp-token
+      GEMINI_MODEL: gemini-3.5-flash-lite
+      EMBEDDING_MODEL: gemini-embedding-001
 
     steps:
       - name: Checkout repository
@@ -24,5 +36,17 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run offline evaluation tests
-        run: python -m pytest -q
+      - name: Run automated tests and offline evaluations
+        run: python -m pytest -v
+
+  docker-build:
+    name: Build Docker Image
+    runs-on: ubuntu-latest
+    needs: test-and-evaluate
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t day18-helpdesk-bot:ci .
